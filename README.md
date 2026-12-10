@@ -76,6 +76,14 @@ This follows the worked trace above. Client 1 wins when the preferred right pair
 
 Client 3 wins twice as the sole requester. Asserting reset leaves its grant visible until the next rising edge. After reset, client 0 wins full contention.
 
-### Running the public checks
+### Usage
 
-On the course VCS environment, run `make sim` from the repository root. The self-checking testbench reports the first failing case. Use `make waves` to inspect the waveform in Verdi. Submit your completed `rtl/arbiter.sv`.
+Run these commands from the repository root on EWS.
+
+```sh
+make sim     # Compile and run the self-checking testbench
+make synth   # Synthesize the arbiter and report area and timing
+make help    # List Makefile targets
+```
+
+Use `make waves` to inspect the simulation waveform in Verdi. Synthesis writes the mapped netlist and reports to `build/synth/`. Submit your completed `rtl/arbiter.sv`.

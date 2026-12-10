@@ -45,7 +45,7 @@ SIM_FLAGS := \
 	-exitstatus \
 	-suppress=ASLR_DETECTED_INFO
 
-.PHONY: all compile sim verdi waves clean help check-sources
+.PHONY: all compile sim synth verdi waves clean help check-sources
 
 all: sim
 
@@ -65,6 +65,13 @@ sim: $(SIMV)
 		+SIM_TIMEOUT="$(SIM_TIMEOUT)" \
 		+DUMP_FSDB="$(DUMP_FSDB)" \
 		-l simulation.log
+
+synth: $(RTL_SRCS) $(PROJECT_ROOT)/syn/synth.tcl
+	mkdir -p "$(BUILD_DIR)/synth"
+	source "$(TOOL_ENV)"
+	cd "$(BUILD_DIR)/synth"
+	export RTL_SOURCES="$(RTL_SRCS)" CLOCK_PERIOD_PS="$(CLOCK_PERIOD_PS)"
+	dc_shell -f "$(PROJECT_ROOT)/syn/synth.tcl" | tee synthesis.log
 
 verdi: DUMP_FSDB=1
 verdi: $(SIMV)
@@ -103,6 +110,7 @@ help:
 	@printf 'Targets:\n'
 	@printf '  make compile       Elaborate %s with VCS\n' "$(TOP)"
 	@printf '  make sim           Compile and run the self-checking testbench\n'
+	@printf '  make synth         Synthesize the arbiter with Design Compiler\n'
 	@printf '  make verdi         Run sim and open dump.fsdb in Verdi\n'
 	@printf '  make waves         Alias for make verdi\n'
 	@printf '  make clean         Remove build artifacts\n\n'
