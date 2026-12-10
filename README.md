@@ -1,89 +1,72 @@
 # ECE411 Fall 2026 OA
 
-## Part 1. MCQ
+## Part 1. Multiple choice
 
-[Take Part 1 and submit your completed RTL](https://www.youtube.com/watch?v=dQw4w9WgXcQ)
+[Open Part 1 and submit your RTL](https://www.youtube.com/watch?v=dQw4w9WgXcQ)
 
-## Part 2. RTL Four-Requester Tree-PLRU Arbiter
+## Part 2. Four-requester tree-PLRU arbiter
 
-### Problem Overview
+**20 minutes.** Four clients share one port. On each rising clock edge, choose at most one client using tree pseudo-least-recently-used (tree-PLRU) arbitration. Complete the supplied module using synthesizable SystemVerilog and keep its ports unchanged. [rtl/arbiter.sv](rtl/arbiter.sv)
 
-**Time budget: 20 minutes.** Implement the body of the supplied SystemVerilog module in [rtl/arbiter.sv](rtl/arbiter.sv). Keep the supplied ports and use synthesizable RTL. Four clients share a port that can serve one client per clock. Use tree pseudo-least-recently-used (tree-PLRU) arbitration to decide who gets the port.
+| Port | Meaning |
+|---|---|
+| `clk`, `rst` | Clock and active-high synchronous reset |
+| `req[3:0]` | Input. Bit `i` is high when client `i` requests service. |
+| `enable[3:0]` | Input. Bit `i` is high when client `i` is allowed to compete. |
+| `grant[3:0]` | Registered output. Set only the winner’s bit, or clear all bits when nobody wins. |
 
-| Signal | Direction | Meaning |
-|---|---|---|
-| `clk` | Input | Sample on the rising edge |
-| `rst` | Input | Active-high synchronous reset |
-| `req[3:0]` | Input | Bit `i` means client `i` wants service on this edge |
-| `enable[3:0]` | Input | Bit `i` allows client `i` to compete on this edge |
-| `grant[3:0]` | Output | Registered result. Only the winning client's bit is set |
+### What happens on each rising edge?
 
-### Arbitration rules
+A client is **eligible** when both its request and enable bits are high. The root of the tree chooses between the left pair (clients 0 and 1) and the right pair (clients 2 and 3). Each pair chooses between its two clients.
 
-A client is eligible when its request and enable bits are both high on the sampling edge. Apply the tree rules to eligible clients.
+1. **Reset takes priority.** Clear the grant. Set the root to prefer the left pair, the left pair to prefer client 0, and the right pair to prefer client 2.
+2. **If nobody is eligible,** clear the grant and keep all three preferences.
+3. **Otherwise, choose a winner.** Start at the root. At each fork, take the preferred branch if it has an eligible client. If it is empty, take the other branch.
+4. **Register the grant and update the tree.** At each fork on the winner’s path, point the preference toward the sibling of the branch taken. The other pair keeps its preference.
 
-Group clients into a left pair {0, 1} and a right pair {2, 3}. Keep one preference bit at each fork of the tree.
-
-1. On a reset edge, clear the grant and set all three forks to prefer their lower-numbered child (left pair, client 0, client 2). Reset wins even when requests are pending.
-2. On an idle edge (no eligible clients), clear the grant and preserve every preference.
-3. Otherwise, choose a pair, then a client within it. At each fork, follow the preferred child if it contains an eligible client. Otherwise follow its sibling.
-4. Register the winner on that edge. At each fork on the winner's path, set the preference to the sibling of the child actually served. Preserve the preference inside the other pair.
-
-Each edge is a fresh arbitration. A client that keeps requesting can win consecutive grants. The grant stays stable between rising edges.
+The grant stays stable between rising edges. A client can win on consecutive edges.
 
 ### How the preference tree works
 
-Suppose all four clients request service immediately after reset and all four are enabled. Read the diagram from the root down. Each fork shows its preference **before → after** the first grant.
+With all four clients eligible after reset, client 0 wins first. The highlighted path shows which two preferences change. Client 2 wins next because the root now prefers the right pair, and that pair still prefers client 2.
 
-![Symmetric tree showing the granted path to client 0 and the preference at each fork](docs/tree-plru.svg)
+![Tree with the path to client 0 highlighted and each preference shown before and after its grant](docs/tree-plru.svg)
 
-Client 0 wins the first grant. The root now prefers the right pair, and the left pair now prefers client 1. The right pair keeps its preference for client 2, so client 2 wins the next grant if all four remain eligible.
+### Mask example
 
-### Worked trace
+All four clients keep requesting (`req = 1111`). Starting just after reset, read each grant after the indicated edge. Bit 0 is the rightmost bit.
 
-All four clients are enabled throughout the table and diagrams. Read each row just after a rising edge. Masks are written in bit order 3 through 0.
-
-| Edge | rst | req | grant | Why |
-|---|---|---|---|---|
-| 1 | 1 | 1111 | 0000 | Reset initializes all forks |
-| 2 | 0 | 1111 | 0001 | Left pair and client 0 are preferred |
-| 3 | 0 | 0010 | 0010 | Right pair is preferred but empty. Serve client 1 |
-| 4 | 0 | 0000 | 0000 | Idle preserves the preferences |
-| 5 | 0 | 1111 | 0100 | Right pair is still preferred. Client 2 wins |
-| 6 | 0 | 1111 | 0001 | Left pair remembers that client 1 was served last |
-
-**Mask example.** On the first edge after reset, `req=1111` and `enable=1110` grant client 1. Changing `enable` to `0000` clears the grant on the next edge. Restoring `enable=1111` with all requests still high then grants client 2.
+| Rising edge | `enable` | `grant` | Why |
+|---|---|---|---|
+| 1 | `1110` | `0010` | Client 0 is disabled, so client 1 wins the left pair. |
+| 2 | `0000` | `0000` | Everyone is disabled. The root still prefers the right pair. |
+| 3 | `1111` | `0100` | Everyone is eligible again. Client 2 wins. |
 
 ### Example waveforms
 
-Inputs are set during the low half of the clock. Read the registered grant immediately after each rising edge.
+All four clients are enabled in these diagrams. Read the grant just after each rising edge.
 
-#### All four clients request continuously
+**Continuous contention.** With all four clients requesting, the winners repeat in the order 0, 2, 1, 3.
 
-![All four clients request continuously](docs/contention.svg)
+![Grants rotating among four requesters](docs/contention.svg)
 
-The grants visit clients 0, 2, 1, and 3 before returning to 0.
+**Fallback and idle.** When the preferred right pair has no requests, client 1 wins. An idle edge preserves the right pair’s turn, so client 2 wins when all requests return.
 
-#### Fallback and idle
+![Fallback to client 1 followed by an idle edge and a grant to client 2](docs/fallback.svg)
 
-![Fallback and idle](docs/fallback.svg)
+**Synchronous reset.** Client 3 wins twice as the sole requester. Its grant clears on the rising edge that samples reset.
 
-This follows the worked trace above. Client 1 wins when the preferred right pair is empty. After the idle edge, client 2 wins when all four requests return.
-
-#### Repeated requests and synchronous reset
-
-![Repeated requests and synchronous reset](docs/reset.svg)
-
-Client 3 wins twice as the sole requester. Asserting reset leaves its grant visible until the next rising edge. After reset, client 0 wins full contention.
+![Repeated grants to client 3 followed by synchronous reset](docs/reset.svg)
 
 ### Usage
 
-Run these commands from the repository root on EWS.
+Run from the repository root on EWS.
 
 ```sh
-make sim     # Compile and run the self-checking testbench
-make synth   # Synthesize the arbiter and report area and timing
-make help    # List Makefile targets
+make sim     # Run the self-checking testbench
+make synth   # Write the netlist and timing and area reports to build/synth/
+make waves   # Open the simulation waveform in Verdi
+make help    # List all targets
 ```
 
-Use `make waves` to inspect the simulation waveform in Verdi. Synthesis writes the mapped netlist and reports to `build/synth/`. Submit your completed `rtl/arbiter.sv`.
+Submit `rtl/arbiter.sv` through the Part 1 link.
