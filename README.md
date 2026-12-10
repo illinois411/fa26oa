@@ -35,18 +35,7 @@ Each edge is a fresh arbitration. A client that keeps requesting can win consecu
 
 Suppose all four clients request service immediately after reset and all four are enabled. Read the diagram from the root down. Each fork shows its preference **before → after** the first grant.
 
-```mermaid
-flowchart TD
-    Root["Preferred pair: left → right"]
-    Left["Preferred client: 0 → 1"]
-    Right["Preferred client: 2 → 2"]
-    Root ==>|selected| Left
-    Root --> Right
-    Left ==> C0["Client 0 · granted"]
-    Left --> C1["Client 1"]
-    Right --> C2["Client 2"]
-    Right --> C3["Client 3"]
-```
+![Symmetric tree showing the granted path to client 0 and the preference at each fork](docs/tree-plru.svg)
 
 Client 0 wins the first grant. The root now prefers the right pair, and the left pair now prefers client 1. The right pair keeps its preference for client 2, so client 2 wins the next grant if all four remain eligible.
 
