@@ -2,7 +2,7 @@
 
 ## Part 1. Multiple choice
 
-[Open Part 1 and submit your RTL](https://www.youtube.com/watch?v=dQw4w9WgXcQ)
+[Open Part 1 and submit your RTL](https://forms.gle/pWag1UosaivmmHWs9)
 
 ## Part 2. Four-requester tree-PLRU arbiter
 
