@@ -6,7 +6,7 @@
 
 ## Part 2. Four-requester tree-PLRU arbiter
 
-**20 minutes.** Four clients share one port. On each rising clock edge, choose at most one client using tree pseudo-least-recently-used (tree-PLRU) arbitration. Complete the supplied module using synthesizable SystemVerilog and keep its ports unchanged. [rtl/arbiter.sv](rtl/arbiter.sv)
+**30 minutes.** Four clients share one port. On each rising clock edge, choose at most one client using tree pseudo-least-recently-used (tree-PLRU) arbitration. Complete the supplied module using synthesizable SystemVerilog and keep its ports unchanged. [rtl/arbiter.sv](rtl/arbiter.sv)
 
 | Port | Meaning |
 |---|---|
