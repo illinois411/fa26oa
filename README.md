@@ -69,4 +69,6 @@ make waves   # Open the simulation waveform in Verdi
 make help    # List all targets
 ```
 
+If you are having problems with `make`, try using `/usr/bin/make` instead
+
 Submit `rtl/arbiter.sv` through the Part 1 link.

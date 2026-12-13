@@ -1,7 +1,7 @@
 module arbiter_tb;
     timeunit 1ps;
     timeprecision 1ps;
-    logic clk = 0;
+    logic clk = 1'b0;
     logic rst;
     logic [3:0] req, enable, grant;
     time period_ps;
@@ -9,7 +9,7 @@ module arbiter_tb;
     arbiter dut (.*);
 
     initial begin
-        if (!$value$plusargs("CLOCK_PERIOD_PS=%d", period_ps)) period_ps = 1000;
+        if (!$value$plusargs("CLOCK_PERIOD_PS=%d", period_ps)) period_ps = 64'd1000;
         if (period_ps < 4) $fatal(1, "Use a period of at least 4 ps");
         forever #(period_ps/2) clk = ~clk;
     end
@@ -42,7 +42,7 @@ module arbiter_tb;
         if (grant !== expected)
             $fatal(1, "%s: req=%b enable=%b expected grant=%b got=%b", label, req, enable, expected, grant);
         previous = expected;
-        initialized = 1;
+        initialized = 1'b1;
     endtask
 
     initial begin
