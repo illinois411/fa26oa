@@ -69,4 +69,6 @@ make waves   # Open the simulation waveform in Verdi
 make help    # List all targets
 ```
 
+**EWS troubleshooting.** If `make sim` reports a missing `/sim/vcs/messages.config`, run `/usr/bin/make sim`. The ECE411 environment can put an older Synopsys copy of GNU Make first on your path. Use the same prefix for other targets, for example `/usr/bin/make synth` or `/usr/bin/make waves`.
+
 Submit `rtl/arbiter.sv` through the Part 1 link.
